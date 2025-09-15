@@ -1,10 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
-  TextInput,
-  Button,
-  Alert,
+  FlatList,
+  TouchableOpacity,
   StyleSheet,
 } from 'react-native';
 
@@ -14,70 +13,74 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 const Stack = createNativeStackNavigator();
 
 // ----------------------
-// Login Screen
+// API List Screen
 // ----------------------
-function LoginScreen({ navigation }) {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+function PostListScreen({ navigation }) {
+  const [posts, setPosts] = useState([]);   // state to store posts
+  const [loading, setLoading] = useState(true); // state for loading
 
-  const handleLogin = () => {
-    // Show alert with entered email & password
-    Alert.alert('Login Info', `Email: ${email}\nPassword: ${password}`);
+  // Fetch posts when component loads
+  useEffect(() => {
+    fetch('https://jsonplaceholder.typicode.com/posts')
+      .then(res => res.json())
+      .then(data => {
+        setPosts(data);
+        setLoading(false);
+      })
+      .catch(err => console.error(err));
+  }, []);
 
-    // Navigate to Home screen and pass email as a parameter
-    navigation.navigate('Home', { email });
-  };
+  if (loading) {
+    return (
+      <View style={styles.container}>
+        <Text>Loading posts...</Text>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Login</Text>
+      <Text style={styles.title}>Posts List</Text>
 
-      <TextInput
-        style={styles.input}
-        placeholder="Enter Email"
-        value={email}
-        onChangeText={setEmail}
-        keyboardType="email-address"
-        autoCapitalize="none"
+      <FlatList
+        data={posts}
+        keyExtractor={(item) => item.id.toString()}
+        renderItem={({ item }) => (
+          <TouchableOpacity
+            style={styles.postItem}
+            onPress={() => navigation.navigate('Details', { post: item })}
+          >
+            <Text style={styles.postTitle}>{item.title}</Text>
+            <Text>{item.body}</Text>
+          </TouchableOpacity>
+        )}
       />
-
-      <TextInput
-        style={styles.input}
-        placeholder="Enter Password"
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry
-        autoCapitalize="none"
-      />
-
-      <Button title="Login" onPress={handleLogin} />
     </View>
   );
 }
 
 // ----------------------
-// Home Screen
+// Details Screen
 // ----------------------
-function HomeScreen({ route }) {
-  const email = route?.params?.email || '';
-
+function PostDetailsScreen({ route }) {
+  const { post } = route.params; // receive post passed from list
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Welcome!</Text>
-      <Text>{email ? `You logged in as: ${email}` : 'No email provided'}</Text>
+      <Text style={styles.postTitle}>{post.title}</Text>
+      <Text>{post.body}</Text>
     </View>
   );
 }
 
 // ----------------------
-// App Entry
+// App Navigation
 // ----------------------
 export default function App() {
   return (
     <NavigationContainer>
-      <Stack.Navigator initialRouteName="Login">
-        <Stack.Screen name="Login" component={LoginScreen} />
-        <Stack.Screen name="Home" component={HomeScreen} />
+      <Stack.Navigator initialRouteName="Posts">
+        <Stack.Screen name="Posts" component={PostListScreen} />
+        <Stack.Screen name="Details" component={PostDetailsScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );
@@ -89,21 +92,25 @@ export default function App() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
+    padding: 16,
+    backgroundColor: '#fff',
   },
   title: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: 'bold',
-    marginBottom: 20,
+    marginBottom: 12,
+    textAlign: 'center',
   },
-  input: {
-    width: '100%',
+  postItem: {
+    padding: 12,
+    marginBottom: 10,
     borderWidth: 1,
     borderColor: '#ccc',
-    padding: 10,
-    marginBottom: 12,
     borderRadius: 6,
+    backgroundColor: '#f9f9f9',
+  },
+  postTitle: {
+    fontWeight: 'bold',
+    marginBottom: 4,
   },
 });
